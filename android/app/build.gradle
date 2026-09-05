@@ -1,5 +1,26 @@
 apply plugin: 'com.android.application'
 
+/*
+ * Release signing.
+ *
+ * Credentials come from android/keystore.properties locally (gitignored) or
+ * from environment variables in CI. Neither the keystore nor its passwords is
+ * ever committed. If nothing is configured the release build stays unsigned
+ * rather than silently falling back to the debug key, which would produce an
+ * artifact that looks releasable and is not.
+ */
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+def storeFilePath = keystoreProperties['storeFile'] ?: System.getenv("ANDROID_KEYSTORE_PATH")
+def storePasswordValue = keystoreProperties['storePassword'] ?: System.getenv("ANDROID_KEYSTORE_PASSWORD")
+def keyAliasValue = keystoreProperties['keyAlias'] ?: System.getenv("ANDROID_KEY_ALIAS")
+def keyPasswordValue = keystoreProperties['keyPassword'] ?: System.getenv("ANDROID_KEY_PASSWORD")
+def hasSigningConfig = storeFilePath != null && storePasswordValue != null && keyAliasValue != null && keyPasswordValue != null
+
 android {
     namespace "com.mjplaynow.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,8 +28,10 @@ android {
         applicationId "com.mjplaynow.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // Kept in sync with package.json by scripts/sync-android-version.mjs;
+        // CI checks it, so a release cannot ship a stale version.
+        versionCode 100
+        versionName "0.1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,10 +39,35 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (hasSigningConfig) {
+                storeFile file(storeFilePath)
+                storePassword storePasswordValue
+                keyAlias keyAliasValue
+                keyPassword keyPasswordValue
+            }
+        }
+    }
+
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            if (hasSigningConfig) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn("No signing config found: the release build will be unsigned.")
+            }
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    bundle {
+        language {
+            // The app is a single-language bundle today; splitting by language
+            // would strip the only strings it has.
+            enableSplit false
         }
     }
 }

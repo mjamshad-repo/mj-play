@@ -24,6 +24,8 @@ jobs:
       # The edge function's copy of the score validator must not drift from the
       # client's: they are the same rules, and the server copy decides.
       - run: npm run sync:edge:check
+      # A release cannot ship an Android version that disagrees with package.json.
+      - run: npm run android:version:check
       - run: npm run typecheck
       - run: npm test
 
