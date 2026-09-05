@@ -1,5 +1,6 @@
 import { readKey, removeKey, writeKey } from "@/lib/platform/storage";
 import type { DataAdapter } from "./adapter";
+import { emptyStats, type PlayerStats } from "@/lib/achievements/definitions";
 import { advanceStreak, emptyStreak, streakAsOf, todayKey } from "./streak";
 import type {
   DailyResult,
@@ -15,7 +16,12 @@ const KEYS = {
   scores: "mjplay.scores",
   daily: "mjplay.daily",
   streak: "mjplay.streak",
+  plays: "mjplay.plays",
 } as const;
+
+type PlayCounts = { plays: Record<string, number>; ludoWins: number };
+
+const emptyPlays: PlayCounts = { plays: {}, ludoWins: 0 };
 
 const ADJECTIVES = ["Swift", "Lucky", "Sly", "Bold", "Calm", "Keen", "Wry", "Bright"];
 const NOUNS = ["Otter", "Falcon", "Pixel", "Comet", "Badger", "Moth", "Tiger", "Wren"];
@@ -141,6 +147,35 @@ export function createLocalAdapter(): DataAdapter {
     async getStreak() {
       const stored = readKey<Streak>(KEYS.streak) ?? emptyStreak;
       return streakAsOf(stored, todayKey());
+    },
+
+    async recordPlay(gameId, outcome) {
+      const counts = readKey<PlayCounts>(KEYS.plays) ?? emptyPlays;
+      writeKey(KEYS.plays, {
+        plays: { ...counts.plays, [gameId]: (counts.plays[gameId] ?? 0) + 1 },
+        ludoWins: counts.ludoWins + (gameId === "ludo" && outcome.won ? 1 : 0),
+      });
+    },
+
+    async getStats(): Promise<PlayerStats> {
+      const counts = readKey<PlayCounts>(KEYS.plays) ?? emptyPlays;
+      const scores = loadScores();
+      const bests: Record<string, number> = {};
+      for (const entry of scores) {
+        bests[entry.gameId] = Math.max(bests[entry.gameId] ?? 0, entry.score);
+      }
+      const daily = readKey<Record<string, DailyResult>>(KEYS.daily) ?? {};
+      const streak = streakAsOf(readKey<Streak>(KEYS.streak) ?? emptyStreak, todayKey());
+
+      return {
+        ...emptyStats,
+        bests,
+        plays: counts.plays,
+        ludoWins: counts.ludoWins,
+        currentStreak: streak.currentStreak,
+        longestStreak: streak.longestStreak,
+        dailySolves: Object.values(daily).filter((d) => d.solved).length,
+      };
     },
   };
 }

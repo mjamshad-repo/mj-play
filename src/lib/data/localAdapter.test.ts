@@ -94,3 +94,49 @@ describe("local adapter", () => {
     expect(exportLocalData().scores).toHaveLength(0);
   });
 });
+
+describe("stats", () => {
+  it("counts plays per game and Ludo wins", async () => {
+    const adapter = createLocalAdapter();
+    await adapter.recordPlay("snake", { won: false });
+    await adapter.recordPlay("snake", { won: false });
+    await adapter.recordPlay("ludo", { won: true });
+    await adapter.recordPlay("ludo", { won: false });
+
+    const stats = await adapter.getStats();
+    expect(stats.plays.snake).toBe(2);
+    expect(stats.plays.ludo).toBe(2);
+    expect(stats.ludoWins).toBe(1);
+  });
+
+  it("derives bests from submitted scores", async () => {
+    const adapter = createLocalAdapter();
+    await adapter.submitScore({ gameId: "2048", score: 100, durationMs: 5000 });
+    await adapter.submitScore({ gameId: "2048", score: 900, durationMs: 9000 });
+    expect((await adapter.getStats()).bests["2048"]).toBe(900);
+  });
+
+  it("counts only solved daily puzzles", async () => {
+    const adapter = createLocalAdapter();
+    await adapter.saveDailyResult({
+      puzzleDate: "2026-09-05",
+      guesses: 6,
+      solved: false,
+      pattern: "",
+    });
+    await adapter.saveDailyResult({
+      puzzleDate: "2026-09-06",
+      guesses: 3,
+      solved: true,
+      pattern: "🟩",
+    });
+    expect((await adapter.getStats()).dailySolves).toBe(1);
+  });
+
+  it("starts empty for a new player", async () => {
+    const stats = await createLocalAdapter().getStats();
+    expect(stats.plays).toEqual({});
+    expect(stats.ludoWins).toBe(0);
+    expect(stats.dailySolves).toBe(0);
+  });
+});

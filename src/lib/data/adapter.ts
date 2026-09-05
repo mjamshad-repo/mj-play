@@ -1,3 +1,4 @@
+import type { PlayerStats } from "@/lib/achievements/definitions";
 import type {
   DailyResult,
   LeaderboardScope,
@@ -36,4 +37,8 @@ export interface DataAdapter {
   getDailyResult(puzzleDate: string): Promise<DailyResult | null>;
   saveDailyResult(result: DailyResult): Promise<void>;
   getStreak(): Promise<Streak>;
+
+  /** Called once per finished round, whatever the outcome. */
+  recordPlay(gameId: string, outcome: { won: boolean }): Promise<void>;
+  getStats(): Promise<PlayerStats>;
 }

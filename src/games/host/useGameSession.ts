@@ -96,24 +96,25 @@ export function useGameSession({
       return current;
     });
 
-    // Submission is fire-and-forget: a leaderboard write must never block the
-    // player from seeing their result or starting another round.
-    if (scoreKind.type !== "none") {
-      void (async () => {
-        try {
-          const adapter = await getDataAdapter();
+    // Fire-and-forget: persistence must never block the player from seeing
+    // their result or starting another round.
+    void (async () => {
+      try {
+        const adapter = await getDataAdapter();
+        await adapter.recordPlay(gameId, { won: partial.reason === "finished" });
+        if (scoreKind.type !== "none") {
           await adapter.submitScore({
             gameId,
             score: full.score,
             durationMs: full.durationMs,
             replay: full.detail,
           });
-        } catch {
-          // Offline or rejected. The local best is already recorded, so the
-          // player loses nothing they can see.
         }
-      })();
-    }
+      } catch {
+        // Offline or rejected. The local best is already recorded, so the
+        // player loses nothing they can see.
+      }
+    })();
     if (partial.reason === "finished") haptics.success();
     else if (partial.reason === "lost") haptics.error();
   };

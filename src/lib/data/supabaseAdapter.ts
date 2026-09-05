@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { emptyStats, type PlayerStats } from "@/lib/achievements/definitions";
 import type { DataAdapter } from "./adapter";
 import { exportLocalData } from "./localAdapter";
 import { streakAsOf, todayKey } from "./streak";
@@ -207,6 +208,41 @@ export function createSupabaseAdapter(client: SupabaseClient): DataAdapter {
         lastPlayedOn: data?.last_played_on ?? null,
       };
       return streakAsOf(streak, todayKey());
+    },
+
+    async recordPlay() {
+      // Play counts are derived from the scores and daily_results the server
+      // already holds, so there is nothing extra to write here.
+    },
+
+    async getStats(): Promise<PlayerStats> {
+      const profile = await loadProfile();
+      const [{ data: scores }, { data: daily }, streak] = await Promise.all([
+        client.from("scores").select("game_id, score").eq("profile_id", profile.id),
+        client
+          .from("daily_results")
+          .select("solved")
+          .eq("profile_id", profile.id)
+          .eq("solved", true),
+        this.getStreak(),
+      ]);
+
+      const bests: Record<string, number> = {};
+      const plays: Record<string, number> = {};
+      for (const row of scores ?? []) {
+        const id = String(row.game_id);
+        bests[id] = Math.max(bests[id] ?? 0, Number(row.score));
+        plays[id] = (plays[id] ?? 0) + 1;
+      }
+
+      return {
+        ...emptyStats,
+        bests,
+        plays,
+        currentStreak: streak.currentStreak,
+        longestStreak: streak.longestStreak,
+        dailySolves: (daily ?? []).length,
+      };
     },
   };
 }
