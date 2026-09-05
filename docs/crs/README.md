@@ -195,6 +195,18 @@ data, sitemap, OG tags.
 
 ---
 
+## Status
+
+All 21 are implemented and merged to `main`, one commit each.
+
+Three depend on external accounts and are therefore written but unexercised:
+CR-04's Supabase adapter (no project), CR-18's AAB build (no Android SDK), and
+CR-19's ads and purchases (no AdMob or Play Console). Each is marked in its own
+commit message and in the relevant doc.
+
+CR-12 was recommended for deferral to v1.1 below; it was built anyway on
+request. The recommendation stands as a scheduling note, not a gap.
+
 ## Suggested v1 cut
 
 Ship **CR-01 → CR-11, CR-13 → CR-18, CR-20 → CR-21**.

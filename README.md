@@ -32,7 +32,30 @@ bundle cannot silently drift from the website.
 npm run typecheck && npm run lint && npm test && npm run test:e2e
 ```
 
+## What's here
+
+Six games — 2048, Snake, a flappy-style arcade run, Ludo (local and online),
+and a daily word puzzle — plus leaderboards, streaks, achievements, sharing and
+a Capacitor Android shell.
+
 ## Status
 
-CR-01 (scaffold and tooling) complete. Design tokens land in CR-02, the app
-shell and bottom tab bar in CR-03.
+All 21 CRs in [`docs/crs/README.md`](docs/crs/README.md) are implemented.
+
+Three things are configured but unexercised, because they need accounts and
+tooling that do not exist in this checkout:
+
+| Area                 | What is missing                                       |
+| -------------------- | ----------------------------------------------------- |
+| Supabase backend     | No project, so only the on-device data path is tested |
+| Android build        | No Android SDK, so no APK or AAB has been produced    |
+| AdMob / Play Billing | No accounts, so both correctly report `unavailable`   |
+
+The app is fully playable without any of them: with no backend configured it
+runs entirely on-device, which is also how the Android build behaves offline.
+
+## Docs
+
+- [Plan](docs/PLAN.md) and [change requests](docs/crs/README.md)
+- [Android](docs/ANDROID.md) · [Play Store](docs/PLAY_STORE.md)
+- [Online Ludo](docs/LUDO_ONLINE.md) · [Monetization](docs/MONETIZATION.md)
