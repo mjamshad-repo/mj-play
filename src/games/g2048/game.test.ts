@@ -1,6 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { assertGameContract, createTestContext } from "../host/contract";
 import { createGame } from "./index";
+
+// The module delays the tile spawn so the slide can finish; fake timers let the
+// test drive that deterministically instead of sleeping.
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function mount() {
   const container = document.createElement("div");
@@ -66,17 +76,31 @@ describe("2048 module", () => {
     container.remove();
   });
 
-  it("restores a saved board on the next launch", () => {
+  it("restores the exact saved board on the next launch", () => {
     const first = mount();
     press("ArrowLeft");
+    vi.advanceTimersByTime(200);
     press("ArrowUp");
+    vi.advanceTimersByTime(200);
+    const snapshot = [...first.container.querySelectorAll<HTMLElement>(".t2048-tile")]
+      .map(
+        (t) =>
+          `${t.style.getPropertyValue("--r")},${t.style.getPropertyValue("--c")}=${t.textContent}`,
+      )
+      .sort();
+    const savedScore = first.ctx.scores.at(-1);
     first.game.destroy();
     first.container.remove();
 
     const second = mount();
-    // Two starting tiles would mean the save was ignored; a resumed board has
-    // whatever the previous session left behind.
-    expect(second.container.querySelectorAll(".t2048-tile").length).toBeGreaterThan(0);
+    const restored = [...second.container.querySelectorAll<HTMLElement>(".t2048-tile")]
+      .map(
+        (t) =>
+          `${t.style.getPropertyValue("--r")},${t.style.getPropertyValue("--c")}=${t.textContent}`,
+      )
+      .sort();
+    expect(restored).toEqual(snapshot);
+    expect(second.ctx.scores.at(-1)).toBe(savedScore);
     second.game.destroy();
     second.container.remove();
   });

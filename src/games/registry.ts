@@ -20,6 +20,16 @@ export const GAMES: GameEntry[] = [
     offline: true,
     load: () => import("./g2048"),
   },
+  {
+    id: "snake",
+    title: "Snake",
+    tagline: "Eat, grow, and don't run into yourself.",
+    category: "arcade",
+    score: { type: "high" },
+    typicalSeconds: 120,
+    offline: true,
+    load: () => import("./snake"),
+  },
 ];
 
 export function getGame(id: string): GameEntry | undefined {

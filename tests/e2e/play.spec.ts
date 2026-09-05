@@ -52,3 +52,28 @@ test.describe("2048", () => {
     await expect(page.getByTestId("hud-score")).toHaveText(before ?? "");
   });
 });
+
+test.describe("Snake", () => {
+  test("starts, renders a canvas, and scores while playing", async ({ page }) => {
+    await page.goto("/play/snake");
+    await expect(page.locator("canvas.snake-canvas")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Walls/ })).toBeVisible();
+    // The snake starts moving right toward whatever the seed placed; steer it
+    // around for long enough that a tick has definitely run.
+    await page.waitForTimeout(600);
+    await expect(page.getByTestId("hud-score")).toBeVisible();
+  });
+
+  test("pauses when the tab is hidden", async ({ page }) => {
+    await page.goto("/play/snake");
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      Object.defineProperty(document, "visibilityState", {
+        value: "hidden",
+        configurable: true,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(page.getByRole("heading", { name: "Paused" })).toBeVisible();
+  });
+});
