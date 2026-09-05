@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     environment: "jsdom",
+    setupFiles: ["src/test/setup.ts"],
     // Unit tests cover game engines and pure logic. Full user journeys belong in
     // Playwright, not here.
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
