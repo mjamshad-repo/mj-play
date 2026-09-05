@@ -44,3 +44,33 @@ test.describe("home", () => {
     await expect(page.getByRole("heading", { name: "What's new" })).toBeVisible();
   });
 });
+
+test.describe("sharing", () => {
+  test("a challenge link shows who to beat", async ({ page }) => {
+    await page.goto("/play/snake?beat=1200&from=Ada");
+    await expect(page.getByText("Ada scored 1,200. Beat it.")).toBeVisible();
+  });
+
+  test("ignores a malformed challenge rather than rendering nonsense", async ({
+    page,
+  }) => {
+    await page.goto("/play/snake?beat=notanumber&from=Ada");
+    await expect(page.getByText(/Beat it/)).toHaveCount(0);
+  });
+
+  test("offers an invite link on the profile", async ({ page }) => {
+    await page.goto("/me");
+    await expect(page.getByTestId("invite-friend")).toBeVisible();
+  });
+
+  test("shows an opened invite code", async ({ page }) => {
+    await page.goto("/me?add=AB12CD34");
+    await expect(page.getByText("AB12CD34")).toBeVisible();
+  });
+
+  test("serves an Open Graph image for a game page", async ({ request }) => {
+    const res = await request.get("/og/snake.png");
+    expect(res.ok()).toBeTruthy();
+    expect(res.headers()["content-type"]).toContain("image/png");
+  });
+});

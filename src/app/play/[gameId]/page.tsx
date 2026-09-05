@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { GameHost } from "@/games/host/GameHost";
 import { GAMES, getGame } from "@/games/registry";
@@ -14,9 +15,18 @@ export async function generateMetadata({
 }) {
   const { gameId } = await params;
   const game = getGame(gameId);
-  return game
-    ? { title: game.title, description: game.tagline }
-    : { title: "Game not found" };
+  if (!game) return { title: "Game not found" };
+  const image = `/og/${game.id}.png`;
+  return {
+    title: game.title,
+    description: game.tagline,
+    openGraph: {
+      title: `${game.title} · MJPlayNow`,
+      description: game.tagline,
+      images: [{ url: image, width: 1200, height: 630 }],
+    },
+    twitter: { card: "summary_large_image", images: [image] },
+  };
 }
 
 export default async function PlayPage({
@@ -27,5 +37,10 @@ export default async function PlayPage({
   const { gameId } = await params;
   const game = getGame(gameId);
   if (!game) notFound();
-  return <GameHost gameId={game.id} />;
+  // useSearchParams (challenge links) needs a boundary for the static export.
+  return (
+    <Suspense fallback={null}>
+      <GameHost gameId={game.id} />
+    </Suspense>
+  );
 }

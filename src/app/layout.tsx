@@ -30,6 +30,13 @@ export const metadata: Metadata = {
   description: "Tap. Play. Done. Instant mini-games — no download, no waiting.",
   applicationName: "MJPlayNow",
   appleWebApp: { capable: true, title: "MJPlayNow", statusBarStyle: "black-translucent" },
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mjplaynow.example"),
+  openGraph: {
+    type: "website",
+    siteName: "MJPlayNow",
+    images: [{ url: "/og/home.png", width: 1200, height: 630 }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og/home.png"] },
   icons: {
     icon: [
       { url: "/favicon.png", type: "image/png" },

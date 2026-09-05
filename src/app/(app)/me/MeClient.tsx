@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { StreakCalendar } from "@/components/StreakCalendar";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
@@ -21,6 +22,7 @@ import {
   type PlayerStats,
 } from "@/lib/achievements/definitions";
 import { allCards, type GameCard } from "@/games/catalogue";
+import { buildInviteUrl, parseInvite, shareOrCopy } from "@/lib/share/links";
 
 const THEMES: ThemePreference[] = ["light", "system", "dark"];
 
@@ -34,6 +36,8 @@ export function MeClient() {
   const toast = useToast();
   const cards: GameCard[] = allCards();
   const today = todayKey();
+  const params = useSearchParams();
+  const invited = parseInvite(new URLSearchParams(params.toString()));
 
   useEffect(() => {
     let cancelled = false;
@@ -61,6 +65,16 @@ export function MeClient() {
       cancelled = true;
     };
   }, [today]);
+
+  async function inviteFriend() {
+    if (!profile) return;
+    const url = buildInviteUrl(window.location.origin, profile.friendCode);
+    const outcome = await shareOrCopy(
+      `Play MJPlayNow with me — my friend code is ${profile.friendCode}.`,
+      url,
+    );
+    if (outcome === "copied") toast("Invite link copied", "success");
+  }
 
   async function saveName() {
     const name = draftName.trim();
@@ -101,6 +115,24 @@ export function MeClient() {
           Edit
         </Button>
       </Card>
+
+      {invited ? (
+        <Card className="flex flex-col gap-2">
+          <span className="font-semibold">Friend invite</span>
+          <span className="text-ink-soft text-sm">
+            You opened an invite from <b className="text-ink font-mono">{invited}</b>.
+            Sign in to add them to your friends board.
+          </span>
+        </Card>
+      ) : null}
+
+      <Button
+        variant="secondary"
+        onClick={() => void inviteFriend()}
+        data-testid="invite-friend"
+      >
+        Invite a friend
+      </Button>
 
       <section className="flex flex-col gap-3">
         <h2 className="font-display text-lg font-bold tracking-tight">Streak</h2>

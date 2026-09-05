@@ -17,7 +17,8 @@
     "test:e2e": "playwright test",
     "icons": "node scripts/generate-icons.mjs",
     "sync:edge": "node scripts/sync-edge-shared.mjs",
-    "sync:edge:check": "node scripts/sync-edge-shared.mjs --check"
+    "sync:edge:check": "node scripts/sync-edge-shared.mjs --check",
+    "og": "node scripts/generate-og.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.115.0",

@@ -1,12 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { cn } from "@/lib/cn";
 import { getGame, type GameEntry } from "../registry";
 import { useGameSession } from "./useGameSession";
+import { getDataAdapter } from "@/lib/data";
+import {
+  buildChallengeUrl,
+  challengeText,
+  parseChallenge,
+  shareOrCopy,
+  type Challenge,
+} from "@/lib/share/links";
+import { useToast } from "@/components/ui/Toast";
 
 function IconButton({
   label,
@@ -58,6 +68,26 @@ function GameScreen({ game }: { game: GameEntry }) {
     scoreKind: game.score,
     load,
   });
+  const params = useSearchParams();
+  const toast = useToast();
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
+
+  useEffect(() => {
+    setChallenge(parseChallenge(game.id, new URLSearchParams(params.toString())));
+  }, [game.id, params]);
+
+  const shareScore = useCallback(async () => {
+    const adapter = await getDataAdapter();
+    const profile = await adapter.getProfile();
+    const payload: Challenge = {
+      gameId: game.id,
+      score: session.result?.score ?? 0,
+      from: profile.displayName,
+    };
+    const url = buildChallengeUrl(window.location.origin, payload);
+    const outcome = await shareOrCopy(challengeText(payload, url), url);
+    if (outcome === "copied") toast("Challenge link copied", "success");
+  }, [game.id, session.result, toast]);
 
   const showScore = game.score.type !== "none";
   const unit = game.score.type !== "none" ? (game.score.unit ?? "") : "";
@@ -148,6 +178,12 @@ function GameScreen({ game }: { game: GameEntry }) {
       <main className="relative flex flex-1 items-center justify-center p-3">
         <div ref={session.containerRef} className="flex w-full max-w-lg justify-center" />
 
+        {challenge && session.status !== "over" ? (
+          <p className="bg-brand-soft text-brand-ink absolute inset-x-3 top-0 rounded-lg px-3 py-2 text-center text-sm font-semibold">
+            {challenge.from} scored {challenge.score.toLocaleString()}. Beat it.
+          </p>
+        ) : null}
+
         {session.status === "loading" && !session.error ? (
           <Overlay>
             <p className="text-ink-soft text-sm">Loading {game.title}…</p>
@@ -187,9 +223,25 @@ function GameScreen({ game }: { game: GameEntry }) {
                 <Stat label="Best" value={session.best ?? session.result.score} />
               </div>
             ) : null}
+            {challenge ? (
+              <p className="text-ink-soft text-sm">
+                {session.result.score > challenge.score
+                  ? `You beat ${challenge.from}.`
+                  : `${challenge.from} still leads with ${challenge.score.toLocaleString()}.`}
+              </p>
+            ) : null}
             <Button size="lg" onClick={session.restart} data-testid="play-again">
               Play again
             </Button>
+            {showScore ? (
+              <Button
+                variant="secondary"
+                onClick={() => void shareScore()}
+                data-testid="share-score"
+              >
+                Challenge a friend
+              </Button>
+            ) : null}
             <Link href="/games" className={buttonClasses({ variant: "ghost" })}>
               Back to games
             </Link>
