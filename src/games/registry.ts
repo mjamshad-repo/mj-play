@@ -30,6 +30,16 @@ export const GAMES: GameEntry[] = [
     offline: true,
     load: () => import("./snake"),
   },
+  {
+    id: "flappy",
+    title: "Flappy",
+    tagline: "Tap to fly. Mind the gaps.",
+    category: "arcade",
+    score: { type: "high" },
+    typicalSeconds: 60,
+    offline: true,
+    load: () => import("./flappy"),
+  },
 ];
 
 export function getGame(id: string): GameEntry | undefined {
