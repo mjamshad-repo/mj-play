@@ -18,15 +18,26 @@
     "icons": "node scripts/generate-icons.mjs",
     "sync:edge": "node scripts/sync-edge-shared.mjs",
     "sync:edge:check": "node scripts/sync-edge-shared.mjs --check",
-    "og": "node scripts/generate-og.mjs"
+    "og": "node scripts/generate-og.mjs",
+    "android:sync": "npm run build:static && cap sync android",
+    "android:open": "cap open android",
+    "android:assets": "node scripts/generate-android-assets.mjs"
   },
   "dependencies": {
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.9",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/share": "^7.0.4",
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.6",
     "@supabase/supabase-js": "^2.115.0",
     "next": "^15.5.25",
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^7.6.9",
+    "@capacitor/cli": "^7.6.9",
     "@eslint/eslintrc": "^3.3.1",
     "@playwright/test": "^1.56.0",
     "@tailwindcss/postcss": "^4.1.14",

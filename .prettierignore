@@ -5,3 +5,6 @@ playwright-report
 test-results
 package-lock.json
 supabase/functions/_shared/
+android/
+public/og/
+public/icons/

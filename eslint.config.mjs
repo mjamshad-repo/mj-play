@@ -17,6 +17,8 @@ const config = [
       "next-env.d.ts",
       // Deno runtime: different globals and URL imports, not lintable here.
       "supabase/functions/**",
+      // Native project: generated Gradle output and the copied web bundle.
+      "android/**",
     ],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript", "prettier"),

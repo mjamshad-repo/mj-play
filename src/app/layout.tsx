@@ -4,6 +4,7 @@ import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import { themeBootstrapScript } from "@/lib/theme/theme";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ServiceWorker } from "@/components/nav/ServiceWorker";
+import { NativeShell } from "@/components/nav/NativeShell";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -74,6 +75,7 @@ export default function RootLayout({
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
           <ServiceWorker />
+          <NativeShell />
         </ThemeProvider>
       </body>
     </html>

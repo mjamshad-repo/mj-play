@@ -9,4 +9,14 @@ next-env.d.ts
 playwright-report/
 test-results/
 .DS_Store
-android/
+
+# The Capacitor Android project is committed: it carries signing config,
+# manifest edits and resources that are part of the app, not build output.
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/app/release/
+*.keystore
+*.jks
