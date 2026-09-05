@@ -9,12 +9,18 @@ export type GameEntry = GameMeta & {
   load: () => Promise<{ createGame: () => GameModule }>;
 };
 
-/**
- * Empty until CR-07 lands the first game. Note that the /play/[gameId] route
- * cannot be added before then: `output: export` rejects a dynamic segment whose
- * generateStaticParams() returns an empty array, treating it as missing.
- */
-export const GAMES: GameEntry[] = [];
+export const GAMES: GameEntry[] = [
+  {
+    id: "2048",
+    title: "2048",
+    tagline: "Slide tiles, merge matching numbers, reach 2048.",
+    category: "puzzle",
+    score: { type: "high" },
+    typicalSeconds: 240,
+    offline: true,
+    load: () => import("./g2048"),
+  },
+];
 
 export function getGame(id: string): GameEntry | undefined {
   return GAMES.find((g) => g.id === id);

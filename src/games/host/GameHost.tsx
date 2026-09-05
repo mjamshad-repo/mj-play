@@ -5,7 +5,7 @@ import { useCallback } from "react";
 import { Button } from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/buttonStyles";
 import { cn } from "@/lib/cn";
-import type { GameEntry } from "../registry";
+import { getGame, type GameEntry } from "../registry";
 import { useGameSession } from "./useGameSession";
 
 function IconButton({
@@ -33,7 +33,25 @@ function IconButton({
  * the game-over card. A game supplies only its own canvas or DOM, which is what
  * lets 2048 and Ludo share this screen without either knowing about the other.
  */
-export function GameHost({ game }: { game: GameEntry }) {
+export function GameHost({ gameId }: { gameId: string }) {
+  // Resolved client-side rather than passed in: a GameEntry carries its
+  // dynamic-import function, and functions cannot cross the server/client
+  // boundary. Only the id is serialisable.
+  const game = getGame(gameId);
+  if (!game) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 px-6 text-center">
+        <h1 className="font-display text-xl font-bold">Game not found</h1>
+        <Link href="/games" className={buttonClasses({ variant: "secondary" })}>
+          Back to games
+        </Link>
+      </div>
+    );
+  }
+  return <GameScreen game={game} />;
+}
+
+function GameScreen({ game }: { game: GameEntry }) {
   const load = useCallback(() => game.load(), [game]);
   const session = useGameSession({
     gameId: game.id,
