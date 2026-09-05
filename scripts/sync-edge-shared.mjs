@@ -8,29 +8,46 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 
-const SOURCE = "src/lib/scores/validate.ts";
-const TARGET = "supabase/functions/_shared/validate.ts";
-const HEADER = `// GENERATED FILE — do not edit.
-// Copied from ${SOURCE} by scripts/sync-edge-shared.mjs.
+const FILES = [
+  {
+    source: "src/lib/scores/validate.ts",
+    target: "supabase/functions/_shared/validate.ts",
+  },
+  {
+    source: "src/games/daily/scoring.ts",
+    target: "supabase/functions/_shared/scoring.ts",
+  },
+];
+
+const header = (source) => `// GENERATED FILE — do not edit.
+// Copied from ${source} by scripts/sync-edge-shared.mjs.
 // Run \`npm run sync:edge\` after changing the source.
 
 `;
 
-const expected = HEADER + (await readFile(SOURCE, "utf8"));
+const check = process.argv.includes("--check");
+let drifted = false;
 
-if (process.argv.includes("--check")) {
-  let actual = "";
-  try {
-    actual = await readFile(TARGET, "utf8");
-  } catch {
-    // Missing target is a drift failure like any other.
+for (const { source, target } of FILES) {
+  const expected = header(source) + (await readFile(source, "utf8"));
+  if (check) {
+    let actual = "";
+    try {
+      actual = await readFile(target, "utf8");
+    } catch {
+      // Missing target is a drift failure like any other.
+    }
+    if (actual !== expected) {
+      console.error(`${target} is out of date. Run: npm run sync:edge`);
+      drifted = true;
+    }
+  } else {
+    await writeFile(target, expected);
+    console.log(`wrote ${target}`);
   }
-  if (actual !== expected) {
-    console.error(`${TARGET} is out of date. Run: npm run sync:edge`);
-    process.exit(1);
-  }
-  console.log("edge validator is in sync");
-} else {
-  await writeFile(TARGET, expected);
-  console.log(`wrote ${TARGET}`);
+}
+
+if (check) {
+  if (drifted) process.exit(1);
+  console.log("edge shared modules are in sync");
 }
