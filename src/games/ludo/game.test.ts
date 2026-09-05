@@ -20,7 +20,9 @@ function mount() {
 }
 
 const start = (container: HTMLElement) =>
-  container.querySelector<HTMLButtonElement>(".ludo-start")!.click();
+  container
+    .querySelector<HTMLButtonElement>(".ludo-start:not(.ludo-start-online)")!
+    .click();
 
 describe("ludo module", () => {
   it("satisfies the game contract", async () => {
@@ -140,6 +142,89 @@ describe("ludo module", () => {
     game.destroy();
     vi.advanceTimersByTime(10000);
     // A surviving timer would keep emitting into a torn-down game.
+    expect(ctx.results).toHaveLength(0);
+    container.remove();
+  });
+});
+
+describe("online mode", () => {
+  it("offers hosting and joining from the setup panel", () => {
+    const { container, game } = mount();
+    expect(container.querySelector('[data-testid="ludo-host"]')).not.toBeNull();
+    expect(container.querySelector<HTMLInputElement>(".ludo-code")).not.toBeNull();
+    game.destroy();
+    container.remove();
+  });
+
+  it("rejects a malformed room code instead of joining", () => {
+    const { container, game } = mount();
+    const input = container.querySelector<HTMLInputElement>(".ludo-code")!;
+    input.value = "AEIOU";
+    const join = [...container.querySelectorAll<HTMLButtonElement>(".ludo-choice")].find(
+      (b) => b.textContent === "Join",
+    )!;
+    join.click();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    // The setup panel must still be open: nothing was joined.
+    expect(container.querySelector<HTMLElement>(".ludo-setup")!.hidden).toBe(false);
+    game.destroy();
+    container.remove();
+  });
+
+  it("hosting shows a shareable room code and the seat count", () => {
+    const { container, game } = mount();
+    container.querySelector<HTMLButtonElement>('[data-testid="ludo-host"]')!.click();
+    const banner = container.querySelector<HTMLElement>(".ludo-code-banner")!;
+    expect(banner.hidden).toBe(false);
+    expect(banner.textContent).toMatch(
+      /Room code [BCDFGHJKLMNPQRSTVWXYZ23456789]{6} — 1 of 4 here/,
+    );
+    game.destroy();
+    container.remove();
+  });
+
+  it("hides the start control until a second player has joined", () => {
+    const { container, game } = mount();
+    container.querySelector<HTMLButtonElement>('[data-testid="ludo-host"]')!.click();
+    const start = container.querySelector<HTMLElement>(
+      '[data-testid="ludo-online-start"]',
+    )!;
+    // Starting alone is not a game; the rules refuse a single player anyway.
+    expect(start.hidden).toBe(true);
+    game.destroy();
+    container.remove();
+  });
+
+  it("tells a guest they are waiting on the host", () => {
+    const { container, game } = mount();
+    const input = container.querySelector<HTMLInputElement>(".ludo-code")!;
+    input.value = "BCDFGH";
+    [...container.querySelectorAll<HTMLButtonElement>(".ludo-choice")]
+      .find((b) => b.textContent === "Join")!
+      .click();
+    expect(
+      container.querySelector<HTMLElement>('[data-testid="ludo-online-start"]')!.hidden,
+    ).toBe(true);
+    game.destroy();
+    container.remove();
+  });
+
+  it("restarting leaves the online session and returns to setup", () => {
+    const { container, game } = mount();
+    container.querySelector<HTMLButtonElement>('[data-testid="ludo-host"]')!.click();
+    game.restart(5);
+    expect(container.querySelector<HTMLElement>(".ludo-setup")!.hidden).toBe(false);
+    expect(container.querySelector<HTMLElement>(".ludo-code-banner")!.hidden).toBe(true);
+    game.destroy();
+    container.remove();
+  });
+
+  it("tears down its polling timer on destroy", () => {
+    const { container, ctx, game } = mount();
+    container.querySelector<HTMLButtonElement>('[data-testid="ludo-host"]')!.click();
+    game.destroy();
+    vi.advanceTimersByTime(30_000);
+    // A surviving interval would keep dispatching into a closed room.
     expect(ctx.results).toHaveLength(0);
     container.remove();
   });

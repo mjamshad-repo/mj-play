@@ -17,6 +17,10 @@ const FILES = [
     source: "src/games/daily/scoring.ts",
     target: "supabase/functions/_shared/scoring.ts",
   },
+  {
+    source: "src/games/ludo/rules.ts",
+    target: "supabase/functions/_shared/ludo-rules.ts",
+  },
 ];
 
 const header = (source) => `// GENERATED FILE — do not edit.

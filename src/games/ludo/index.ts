@@ -1,5 +1,8 @@
-import { createRng } from "@/lib/rng";
+import { createRng, newSeed } from "@/lib/rng";
 import type { GameContext, GameModule } from "../types";
+import { createRoomClient, type RoomClient } from "./online/client";
+import { generateRoomCode, isValidRoomCode, seatFor, type Room } from "./online/room";
+import { createLocalTransport } from "./online/transport";
 import { cellFor, GRID, HOME_COLUMN, QUADRANT, RING, SAFE_RING_CELLS } from "./board";
 import { chooseMove, type Difficulty } from "./bot";
 import {
@@ -37,6 +40,8 @@ export function createGame(): GameModule {
   let statusEl: HTMLParagraphElement | null = null;
   let diceEl: HTMLButtonElement | null = null;
   let setupEl: HTMLDivElement | null = null;
+  let codeEl: HTMLParagraphElement | null = null;
+  let onlineStartEl: HTMLButtonElement | null = null;
 
   let settings: Settings = DEFAULT_SETTINGS;
   let state: LudoState = newGame();
@@ -45,8 +50,24 @@ export function createGame(): GameModule {
   let botTimer: ReturnType<typeof setTimeout> | null = null;
   const tokenEls = new Map<string, HTMLButtonElement>();
 
-  const humanColors = () => state.players.slice(0, settings.humans);
+  // Online mode. When a client is present it owns the game state and the local
+  // pass-and-play path is bypassed entirely.
+  let online: RoomClient | null = null;
+  let onlineUnsub: (() => void) | null = null;
+  let onlineTimer: ReturnType<typeof setInterval> | null = null;
+  let playerId = "";
+  let isHost = false;
+
+  const humanColors = () =>
+    online ? onlineColors() : state.players.slice(0, settings.humans);
   const isHumanTurn = () => humanColors().includes(state.turn);
+
+  /** In an online game the only "human" seat is this device's own. */
+  function onlineColors() {
+    const room = online?.getRoom();
+    const seat = room ? seatFor(room, playerId) : undefined;
+    return seat ? [seat.color] : [];
+  }
 
   function clearBotTimer() {
     if (botTimer) clearTimeout(botTimer);
@@ -58,13 +79,31 @@ export function createGame(): GameModule {
       const winner = state.winners[0];
       return winner ? `${label(winner)} wins` : "Game over";
     }
-    const who = isHumanTurn() ? label(state.turn) : `${label(state.turn)} (bot)`;
+    const who = describeTurnHolder();
     if (state.phase === "roll") return `${who} to roll`;
     return `${who}: pick a token`;
   }
 
   function label(color: Color): string {
     return color[0]!.toUpperCase() + color.slice(1);
+  }
+
+  /**
+   * Online, every seat that is not this device is still a person. Labelling
+   * them "(bot)" the way the local game does would be simply untrue, and only
+   * a seat a bot has actually taken over should say so.
+   */
+  function describeTurnHolder(): string {
+    const name = label(state.turn);
+    if (isHumanTurn()) return name;
+
+    const room = online?.getRoom();
+    if (room) {
+      const seat = room.seats.find((s) => s.color === state.turn);
+      if (!seat) return `${name} (bot)`;
+      return seat.botControlled ? `${name} (bot)` : seat.displayName;
+    }
+    return `${name} (bot)`;
   }
 
   function render() {
@@ -148,6 +187,8 @@ export function createGame(): GameModule {
 
   function scheduleBot() {
     clearBotTimer();
+    // Online games are driven by the room's tick, not by this local loop.
+    if (online) return;
     if (!running || state.phase === "over" || isHumanTurn()) return;
     botTimer = setTimeout(() => {
       if (!running || isHumanTurn()) return;
@@ -169,6 +210,20 @@ export function createGame(): GameModule {
 
   function onRoll() {
     if (!running || state.phase !== "roll" || !isHumanTurn()) return;
+    if (online) {
+      const room = online.getRoom();
+      if (!room) return;
+      online.dispatch({
+        type: "roll",
+        playerId,
+        dice: rollDice(rng),
+        ply: room.ply,
+        now: Date.now(),
+      });
+      ctx?.audio.play("tap");
+      ctx?.haptics.tap();
+      return;
+    }
     state = applyRoll(state, rollDice(rng));
     ctx?.audio.play("tap");
     ctx?.haptics.tap();
@@ -178,6 +233,18 @@ export function createGame(): GameModule {
 
   function onPickToken(tokenId: string) {
     if (!running || state.phase !== "move" || !isHumanTurn()) return;
+    if (online) {
+      const room = online.getRoom();
+      if (!room) return;
+      online.dispatch({
+        type: "move",
+        playerId,
+        tokenId,
+        ply: room.ply,
+        now: Date.now(),
+      });
+      return;
+    }
     const result = applyMove(state, tokenId);
     if (result.state === state) return;
     state = result.state;
@@ -355,11 +422,163 @@ export function createGame(): GameModule {
     });
     panel.appendChild(start);
 
+    const divider = doc.createElement("p");
+    divider.className = "ludo-divider";
+    divider.textContent = "or play online";
+    panel.appendChild(divider);
+
+    const onlineRow = doc.createElement("div");
+    onlineRow.className = "ludo-online";
+
+    const codeInput = doc.createElement("input");
+    codeInput.className = "ludo-code";
+    codeInput.placeholder = "Room code";
+    codeInput.maxLength = 6;
+    codeInput.setAttribute("aria-label", "Room code");
+    codeInput.autocapitalize = "characters";
+
+    const joinButton = doc.createElement("button");
+    joinButton.className = "ludo-choice";
+    joinButton.textContent = "Join";
+    joinButton.addEventListener("click", () => {
+      const code = codeInput.value.trim().toUpperCase();
+      if (!isValidRoomCode(code)) {
+        codeInput.setAttribute("aria-invalid", "true");
+        if (statusEl) statusEl.textContent = "That room code is not valid";
+        return;
+      }
+      codeInput.removeAttribute("aria-invalid");
+      panel.hidden = true;
+      startOnline(code, false);
+    });
+
+    const hostButton = doc.createElement("button");
+    hostButton.className = "ludo-choice";
+    hostButton.textContent = "Host";
+    hostButton.dataset.testid = "ludo-host";
+    hostButton.addEventListener("click", () => {
+      const code = generateRoomCode(rng);
+      panel.hidden = true;
+      startOnline(code, true);
+    });
+
+    onlineRow.append(codeInput, joinButton, hostButton);
+    panel.appendChild(onlineRow);
+
     return panel;
   }
 
   function saveSettings() {
     ctx?.storage.set<Settings>(SETTINGS_KEY, settings);
+  }
+
+  /**
+   * Per-tab identity, not per-device.
+   *
+   * localStorage is shared across tabs on one origin, so a second tab joining a
+   * room looked like the host reconnecting and silently took no seat. Session
+   * storage is scoped to the tab, which is what makes same-device play across
+   * two tabs work. On a real network transport this would instead be the
+   * signed-in profile id.
+   */
+  function sessionPlayerId(): string {
+    const key = "mjplay.ludo.sessionPlayer";
+    try {
+      const existing = sessionStorage.getItem(key);
+      if (existing) return existing;
+      const id = `p_${newSeed().toString(36)}`;
+      sessionStorage.setItem(key, id);
+      return id;
+    } catch {
+      // Session storage blocked; a fresh id per attempt is still usable.
+      return `p_${newSeed().toString(36)}`;
+    }
+  }
+
+  function closeOnline() {
+    if (onlineTimer) clearInterval(onlineTimer);
+    onlineTimer = null;
+    onlineUnsub?.();
+    onlineUnsub = null;
+    online?.close();
+    online = null;
+  }
+
+  function applyRoom(room: Room) {
+    state = room.game;
+    // The board is dealt on start, so rebuild tokens when the seating changes.
+    if (tokenEls.size !== room.game.tokens.length) buildTokens();
+    running = room.status === "playing";
+    render();
+
+    if (codeEl && room.status === "waiting") {
+      codeEl.hidden = false;
+      codeEl.textContent = `Room code ${room.code} — ${room.seats.length} of 4 here`;
+    } else if (codeEl) {
+      codeEl.hidden = true;
+    }
+
+    // Only the host can start, and only once someone else has arrived.
+    if (onlineStartEl) {
+      onlineStartEl.hidden = !(
+        isHost &&
+        room.status === "waiting" &&
+        room.seats.length >= 2
+      );
+    }
+
+    if (statusEl && room.status === "waiting") {
+      statusEl.textContent = isHost
+        ? room.seats.length >= 2
+          ? "Ready when you are"
+          : "Waiting for players"
+        : "Waiting for the host to start";
+    }
+    if (room.status === "finished") {
+      running = false;
+      const winner = room.game.winners[0];
+      const mySeat = seatFor(room, playerId);
+      ctx?.gameOver({
+        score: 0,
+        reason: winner && mySeat && winner === mySeat.color ? "finished" : "lost",
+        detail: { winner: winner ?? "none", online: true, players: room.seats.length },
+      });
+    }
+  }
+
+  function startOnline(code: string, host: boolean) {
+    closeOnline();
+    isHost = host;
+    playerId = sessionPlayerId();
+
+    online = createRoomClient({
+      transport: createLocalTransport(code),
+      playerId,
+      displayName: `Player ${playerId.slice(-4)}`,
+      code,
+      isHost: host,
+    });
+
+    onlineUnsub = online.subscribe(applyRoom);
+
+    if (!host) {
+      online.dispatch({
+        type: "join",
+        playerId,
+        displayName: `Player ${playerId.slice(-4)}`,
+        now: Date.now(),
+      });
+    }
+
+    // The host drives housekeeping: heartbeats keep seats alive, and ticks let
+    // a bot cover anyone who has gone quiet so the game cannot stall.
+    onlineTimer = setInterval(() => {
+      const now = Date.now();
+      online?.dispatch({ type: "heartbeat", playerId, now });
+      if (isHost) {
+        online?.dispatch({ type: "tick", now, dice: 1 + Math.floor(rng() * 6) });
+      }
+    }, 2000);
   }
 
   return {
@@ -385,6 +604,21 @@ export function createGame(): GameModule {
       statusEl.className = "ludo-status";
       statusEl.setAttribute("aria-live", "polite");
 
+      codeEl = doc.createElement("p");
+      codeEl.className = "ludo-code-banner";
+      codeEl.hidden = true;
+
+      onlineStartEl = doc.createElement("button");
+      // Its own class, not "ludo-start": that one belongs to the offline
+      // pass-and-play button, and sharing it made selectors ambiguous.
+      onlineStartEl.className = "ludo-start ludo-start-online";
+      onlineStartEl.textContent = "Start match";
+      onlineStartEl.dataset.testid = "ludo-online-start";
+      onlineStartEl.hidden = true;
+      onlineStartEl.addEventListener("click", () => {
+        online?.dispatch({ type: "start", playerId, now: Date.now() });
+      });
+
       boardEl = buildBoard(doc) as HTMLDivElement;
 
       diceEl = doc.createElement("button");
@@ -393,7 +627,7 @@ export function createGame(): GameModule {
 
       setupEl = buildSetup(doc);
 
-      wrap.append(statusEl, boardEl, diceEl, setupEl);
+      wrap.append(statusEl, codeEl, onlineStartEl, boardEl, diceEl, setupEl);
       container.appendChild(wrap);
 
       state = newGame(COLORS.slice(0, settings.playerCount));
@@ -418,6 +652,9 @@ export function createGame(): GameModule {
 
     restart(seed) {
       if (setupEl) setupEl.hidden = false;
+      if (codeEl) codeEl.hidden = true;
+      if (onlineStartEl) onlineStartEl.hidden = true;
+      closeOnline();
       running = false;
       clearBotTimer();
       state = newGame(COLORS.slice(0, settings.playerCount));
@@ -428,6 +665,7 @@ export function createGame(): GameModule {
 
     destroy() {
       clearBotTimer();
+      closeOnline();
       running = false;
       for (const [, el] of tokenEls) el.remove();
       tokenEls.clear();
@@ -435,6 +673,8 @@ export function createGame(): GameModule {
       root?.replaceChildren();
       boardEl = null;
       statusEl = null;
+      codeEl = null;
+      onlineStartEl = null;
       diceEl = null;
       setupEl = null;
       styleEl = null;
@@ -507,6 +747,19 @@ const CSS = `
   border: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); font-weight: 600;
 }
 .ludo-choice[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand-ink); border-color: var(--brand); }
+.ludo-divider { margin: 0.2rem 0 0; text-align: center; font-size: 0.8rem; color: var(--ink-faint); }
+.ludo-online { display: flex; gap: 0.4rem; }
+.ludo-code {
+  flex: 1; min-width: 0; min-height: 40px; padding: 0 0.6rem; border-radius: 0.6rem;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em;
+}
+.ludo-code[aria-invalid="true"] { border-color: var(--danger); }
+.ludo-code-banner {
+  margin: 0; text-align: center; font-size: 0.82rem; font-weight: 600;
+  color: var(--brand-ink); background: var(--brand-soft);
+  padding: 0.5rem 0.75rem; border-radius: 0.6rem;
+}
 .ludo-start {
   min-height: 48px; border-radius: 0.85rem; border: none; font-weight: 700;
   background-image: var(--gradient-cta); color: #fff;
