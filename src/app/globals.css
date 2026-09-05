@@ -1,24 +1,223 @@
 @import "tailwindcss";
 
 /*
- * Placeholder ground only. The real candy-gradient token system lands in CR-02;
- * do not build components against these values.
+ * CR-02 — design tokens.
+ *
+ * Three theme states, not two: an explicit user choice stamps data-theme on
+ * <html>, and the default "system" setting stamps nothing, so only
+ * prefers-color-scheme separates light from dark for most viewers.
+ *
+ * Components must only ever reference the semantic tokens below (surface, ink,
+ * brand, line...). Never a raw hex, and never a color defined solely inside a
+ * media query — that renders one theme's text on the other theme's ground.
  */
-@theme {
-  --color-ground: #fbfafd;
-  --color-ink: #1b1725;
-}
 
-html,
-body {
-  background: var(--color-ground);
-  color: var(--color-ink);
+:root {
+  /* Ground & surfaces */
+  --ground: #fbfafc;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f4f1f9;
+
+  /* Ink */
+  --ink: #1a1524;
+  --ink-soft: #564e66;
+  --ink-faint: #877e99;
+  --ink-inverse: #ffffff;
+
+  /* Lines */
+  --line: #e8e4f0;
+  --line-strong: #d5cfe4;
+
+  /* Brand — candy gradient runs grape → magenta → tangerine */
+  --brand: #7c3aed;
+  --brand-hover: #6d28d9;
+  --brand-soft: #f2ebfe;
+  --brand-ink: #5b21b6;
+  --accent: #b81a74;
+  --accent-soft: #fdeaf4;
+  --tangerine: #fb7a28;
+  --tangerine-soft: #fff0e4;
+
+  /* Semantic state — deliberately separate from the brand accent */
+  --success: #0a7355;
+  --success-soft: #e3f7ef;
+  --warn: #8a5300;
+  --warn-soft: #fdf2dd;
+  --danger: #c2143a;
+  --danger-soft: #fdeaee;
+
+  /* Elevation */
+  --elev-1: 0 1px 2px rgb(26 21 36 / 0.06);
+  --elev-2: 0 4px 16px -4px rgb(26 21 36 / 0.12);
+  --elev-3: 0 16px 40px -12px rgb(26 21 36 / 0.22);
+
+  /* Text-safe CTA gradient. Both stops clear 4.5:1 against white, so it is the
+     only gradient allowed under label text. Identical in both themes: a
+     saturated brand CTA should not invert. */
+  --gradient-cta: linear-gradient(135deg, #7c3aed 0%, #be1f7a 100%);
+  --gradient-cta-ink: #ffffff;
+
+  /* Decorative only — ends in tangerine, which is 2.65:1 against white.
+     Never place text on this. */
+  --gradient-candy: linear-gradient(135deg, #7c3aed 0%, #d9268c 55%, #fb7a28 100%);
 }
 
 @media (prefers-color-scheme: dark) {
-  html,
-  body {
-    background: #141020;
-    color: #f2eff9;
+  :root:not([data-theme="light"]) {
+    --ground: #120e1e;
+    --surface: #1b1530;
+    --surface-raised: #241d3f;
+    --surface-sunken: #0d0a17;
+
+    --ink: #f4f1fb;
+    --ink-soft: #b7aecd;
+    --ink-faint: #8b82a3;
+    --ink-inverse: #120e1e;
+
+    --line: #2f2749;
+    --line-strong: #423867;
+
+    --brand: #b892ff;
+    --brand-hover: #c9abff;
+    --brand-soft: #2a1f4a;
+    --brand-ink: #d9c6ff;
+    --accent: #ff7ac0;
+    --accent-soft: #3d1830;
+    --tangerine: #ff9a63;
+    --tangerine-soft: #3a2318;
+
+    --success: #4ade9f;
+    --success-soft: #10322a;
+    --warn: #f5bd4f;
+    --warn-soft: #372814;
+    --danger: #ff7088;
+    --danger-soft: #3d1420;
+
+    --elev-1: 0 1px 2px rgb(0 0 0 / 0.4);
+    --elev-2: 0 4px 16px -4px rgb(0 0 0 / 0.55);
+    --elev-3: 0 16px 40px -12px rgb(0 0 0 / 0.7);
+
+    --gradient-candy: linear-gradient(135deg, #b892ff 0%, #ff7ac0 55%, #ff9a63 100%);
+  }
+}
+
+:root[data-theme="dark"] {
+  --ground: #120e1e;
+  --surface: #1b1530;
+  --surface-raised: #241d3f;
+  --surface-sunken: #0d0a17;
+
+  --ink: #f4f1fb;
+  --ink-soft: #b7aecd;
+  --ink-faint: #8b82a3;
+  --ink-inverse: #120e1e;
+
+  --line: #2f2749;
+  --line-strong: #423867;
+
+  --brand: #b892ff;
+  --brand-hover: #c9abff;
+  --brand-soft: #2a1f4a;
+  --brand-ink: #d9c6ff;
+  --accent: #ff7ac0;
+  --accent-soft: #3d1830;
+  --tangerine: #ff9a63;
+  --tangerine-soft: #3a2318;
+
+  --success: #4ade9f;
+  --success-soft: #10322a;
+  --warn: #f5bd4f;
+  --warn-soft: #372814;
+  --danger: #ff7088;
+  --danger-soft: #3d1420;
+
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elev-2: 0 4px 16px -4px rgb(0 0 0 / 0.55);
+  --elev-3: 0 16px 40px -12px rgb(0 0 0 / 0.7);
+
+  --gradient-candy: linear-gradient(135deg, #b892ff 0%, #ff7ac0 55%, #ff9a63 100%);
+}
+
+/* Expose the semantic tokens to Tailwind utilities (bg-surface, text-ink-soft…).
+   `inline` keeps them referencing the vars above so theme switching works. */
+@theme inline {
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-ink-inverse: var(--ink-inverse);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-ink: var(--brand-ink);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-tangerine: var(--tangerine);
+  --color-tangerine-soft: var(--tangerine-soft);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --shadow-sm: var(--elev-1);
+  --shadow-md: var(--elev-2);
+  --shadow-lg: var(--elev-3);
+
+  --color-cta-ink: var(--gradient-cta-ink);
+
+  --radius-card: 1rem;
+  --radius-sheet: 1.5rem;
+
+  --font-display: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, "SFMono-Regular", monospace;
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  /* Explicit, token-driven ground. A transparent body borrows the host's. */
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+
+/* Games capture drag gestures; text selection on a swipe is never wanted. */
+.no-select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
