@@ -13,18 +13,19 @@ seconds. No install gate, no account gate, no loading screens over ~1s.
 
 **Five tabs** (bottom bar, thumb-reachable):
 
-| Tab | Purpose |
-|---|---|
-| Home | Daily puzzle hero, quick-play grid, "what's new", mood categories |
-| Games | Full catalogue, filter by category (Puzzle / Arcade / Board) |
-| Daily | Today's word puzzle + streak calendar |
-| Ranks | Global, friends, and per-game leaderboards |
-| Me | Profile, stats, achievements, settings |
+| Tab   | Purpose                                                           |
+| ----- | ----------------------------------------------------------------- |
+| Home  | Daily puzzle hero, quick-play grid, "what's new", mood categories |
+| Games | Full catalogue, filter by category (Puzzle / Arcade / Board)      |
+| Daily | Today's word puzzle + streak calendar                             |
+| Ranks | Global, friends, and per-game leaderboards                        |
+| Me    | Profile, stats, achievements, settings                            |
 
 **Launch catalogue (6 games):** 2048, Snake, Flappy-style arcade, Daily word
 puzzle, Ludo (pass-and-play), Ludo (online).
 
 ### Retention loop
+
 Daily puzzle → streak → share card → friend challenge → return. This is the
 single most important mechanic; everything else is catalogue depth.
 
@@ -70,12 +71,14 @@ single most important mechanic; everything else is catalogue depth.
   parallel Kotlin codebase.
 
 ### Games are modules, not iframes
+
 Each game exports a `GameModule` implementing a small host contract. This keeps
 bundle size controllable via dynamic import, lets games share the HUD/pause/sound
 layer, and avoids iframe messaging complexity. Games never talk to Supabase
 directly — they emit score events and the host persists them.
 
 ### Anti-cheat posture
+
 Client scores are untrusted. Leaderboard writes go through an edge function that
 enforces per-game plausibility bounds (max score, min elapsed time, rate limits)
 and signs each session. This will not stop a determined attacker; it stops the
@@ -85,14 +88,14 @@ casual console-poke that otherwise ruins a public leaderboard on day one.
 
 ## 3. Phasing
 
-| Phase | Content | CRs |
-|---|---|---|
-| 0 — Foundation | Scaffold, design system, app shell | CR-01 → CR-03 |
-| 1 — Platform | Auth, game SDK, leaderboards | CR-04 → CR-06 |
-| 2 — Games | Six launch games | CR-07 → CR-12 |
-| 3 — Retention | Discovery, profile, sharing | CR-13 → CR-15 |
-| 4 — Android | Capacitor shell, native, Play Store | CR-16 → CR-18 |
-| 5 — Launch ops | Monetization, analytics, legal/SEO | CR-19 → CR-21 |
+| Phase          | Content                             | CRs           |
+| -------------- | ----------------------------------- | ------------- |
+| 0 — Foundation | Scaffold, design system, app shell  | CR-01 → CR-03 |
+| 1 — Platform   | Auth, game SDK, leaderboards        | CR-04 → CR-06 |
+| 2 — Games      | Six launch games                    | CR-07 → CR-12 |
+| 3 — Retention  | Discovery, profile, sharing         | CR-13 → CR-15 |
+| 4 — Android    | Capacitor shell, native, Play Store | CR-16 → CR-18 |
+| 5 — Launch ops | Monetization, analytics, legal/SEO  | CR-19 → CR-21 |
 
 Phases 2 and 3 overlap: the retention CRs only need one game live to be built.
 

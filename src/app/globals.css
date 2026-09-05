@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/*
+ * Placeholder ground only. The real candy-gradient token system lands in CR-02;
+ * do not build components against these values.
+ */
+@theme {
+  --color-ground: #fbfafd;
+  --color-ink: #1b1725;
+}
+
+html,
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    background: #141020;
+    color: #f2eff9;
+  }
+}
