@@ -40,6 +40,16 @@ export const GAMES: GameEntry[] = [
     offline: true,
     load: () => import("./flappy"),
   },
+  {
+    id: "ludo",
+    title: "Ludo",
+    tagline: "Roll, race, and knock your rivals home.",
+    category: "board",
+    score: { type: "none" },
+    typicalSeconds: 900,
+    offline: true,
+    load: () => import("./ludo"),
+  },
 ];
 
 export function getGame(id: string): GameEntry | undefined {
