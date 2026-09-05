@@ -21,7 +21,7 @@ function artFor(id: string): string {
 export function GameTile({ game, className }: { game: GameCard; className?: string }) {
   return (
     <Link
-      href={`/play/${game.id}`}
+      href={`/games/${game.id}`}
       className={cn(
         "bg-surface border-line hover:border-line-strong rounded-card flex flex-col gap-2 border p-3 shadow-sm transition hover:shadow-md",
         className,

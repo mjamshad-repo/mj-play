@@ -3,7 +3,10 @@ import { expect, test } from "@playwright/test";
 test.describe("2048", () => {
   test("is reachable from the games grid and starts immediately", async ({ page }) => {
     await page.goto("/games");
+    // Tiles link to the indexable landing page, which deep-links into play.
     await page.getByRole("link", { name: /2048/ }).first().click();
+    await expect(page).toHaveURL(/\/games\/2048/);
+    await page.getByRole("link", { name: /^Play / }).click();
     await expect(page).toHaveURL(/\/play\/2048/);
     await expect(page.locator(".t2048-tile")).toHaveCount(2);
   });
