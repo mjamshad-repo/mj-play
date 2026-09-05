@@ -5,6 +5,7 @@ import { themeBootstrapScript } from "@/lib/theme/theme";
 import { ToastProvider } from "@/components/ui/Toast";
 import { ServiceWorker } from "@/components/nav/ServiceWorker";
 import { NativeShell } from "@/components/nav/NativeShell";
+import { Observability } from "@/components/nav/Observability";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -76,6 +77,7 @@ export default function RootLayout({
           <ToastProvider>{children}</ToastProvider>
           <ServiceWorker />
           <NativeShell />
+          <Observability />
         </ThemeProvider>
       </body>
     </html>

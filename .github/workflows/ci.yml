@@ -48,6 +48,11 @@ jobs:
       - name: Verify static export emitted an index
         if: matrix.target == 'static'
         run: test -f out/index.html
+      # The product promise is a game starting in under two seconds on 4G, so
+      # payload growth fails the build rather than being noticed months later.
+      - name: Check performance budget
+        if: matrix.target == 'static'
+        run: npm run check:size
 
   e2e:
     runs-on: ubuntu-latest

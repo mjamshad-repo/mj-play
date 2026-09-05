@@ -1,0 +1,5 @@
+{
+  "_comment": "Enforced by scripts/check-bundle-size.mjs against the static export, gzipped. Set with roughly 15% headroom over the real numbers so the budget actually bites. Raise one only with a reason: the product promise is that a game starts in under two seconds on 4G.",
+  "totalJsKb": 420,
+  "largestSingleChunkKb": 70
+}

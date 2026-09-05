@@ -11,6 +11,8 @@ import {
 } from "@/lib/platform/storage";
 import { newSeed } from "@/lib/rng";
 import { getDataAdapter } from "@/lib/data";
+import { track } from "@/lib/analytics";
+import { reportError } from "@/lib/analytics/errors";
 import type { GameContext, GameModule, GameResult, ScoreKind } from "../types";
 
 export type SessionStatus = "loading" | "playing" | "paused" | "over";
@@ -87,6 +89,10 @@ export function useGameSession({
     );
     const full: GameResult = { ...partial, durationMs };
     setResult(full);
+    track({
+      name: "game_end",
+      props: { gameId, score: full.score, durationMs },
+    });
     setStatus("over");
     setBest((current) => {
       if (scoreKind.type !== "none" && isBetter(scoreKind, full.score, current)) {
@@ -153,7 +159,9 @@ export function useGameSession({
         startedAtRef.current = Date.now();
         pausedTotalRef.current = 0;
         setStatus("playing");
-      } catch {
+        track({ name: "game_start", props: { gameId } });
+      } catch (cause) {
+        reportError(cause, { gameId });
         if (!disposed) setError("This game could not be loaded.");
       }
     })();
@@ -163,7 +171,7 @@ export function useGameSession({
       instance?.destroy();
       moduleRef.current = null;
     };
-  }, [load, storage, setStatus]);
+  }, [gameId, load, storage, setStatus]);
 
   const pause = useCallback(() => {
     if (statusRef.current !== "playing") return;

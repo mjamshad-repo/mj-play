@@ -23,7 +23,8 @@
     "android:open": "cap open android",
     "android:assets": "node scripts/generate-android-assets.mjs",
     "android:version": "node scripts/sync-android-version.mjs",
-    "android:version:check": "node scripts/sync-android-version.mjs --check"
+    "android:version:check": "node scripts/sync-android-version.mjs --check",
+    "check:size": "node scripts/check-bundle-size.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.2",
