@@ -23,6 +23,13 @@ import {
 } from "@/lib/achievements/definitions";
 import { allCards, type GameCard } from "@/games/catalogue";
 import { buildInviteUrl, parseInvite, shareOrCopy } from "@/lib/share/links";
+import {
+  getPushPrefs,
+  isPushSupported,
+  registerForPush,
+  setPushPref,
+  type PushTopic,
+} from "@/lib/platform/push";
 
 const THEMES: ThemePreference[] = ["light", "system", "dark"];
 
@@ -38,6 +45,11 @@ export function MeClient() {
   const today = todayKey();
   const params = useSearchParams();
   const invited = parseInvite(new URLSearchParams(params.toString()));
+  const [pushPrefs, setPushPrefs] = useState(() => ({
+    "daily-reminder": false,
+    "ludo-turn": false,
+  }));
+  const [pushSupported, setPushSupported] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +72,8 @@ export function MeClient() {
       const results = await Promise.all(days.map((d) => adapter.getDailyResult(d)));
       if (cancelled) return;
       setSolved(new Set(days.filter((_, i) => results[i]?.solved)));
+      setPushPrefs(getPushPrefs());
+      setPushSupported(isPushSupported());
     })();
     return () => {
       cancelled = true;
@@ -74,6 +88,22 @@ export function MeClient() {
       url,
     );
     if (outcome === "copied") toast("Invite link copied", "success");
+  }
+
+  async function togglePush(topic: PushTopic, enabled: boolean) {
+    if (enabled) {
+      // Ask only at the moment the player says they want it.
+      const result = await registerForPush();
+      if (result.status === "denied") {
+        toast("Notifications are turned off in Android settings");
+        return;
+      }
+      if (result.status !== "registered") {
+        toast("Could not turn notifications on");
+        return;
+      }
+    }
+    setPushPrefs(setPushPref(topic, enabled));
   }
 
   async function saveName() {
@@ -210,6 +240,30 @@ export function MeClient() {
           </div>
         </Card>
       </section>
+
+      {pushSupported ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-display text-lg font-bold tracking-tight">Notifications</h2>
+          {(
+            [
+              ["daily-reminder", "Daily puzzle reminder"],
+              ["ludo-turn", "Your turn in Ludo"],
+            ] as Array<[PushTopic, string]>
+          ).map(([topic, label]) => (
+            <Card key={topic} className="flex items-center justify-between gap-3 py-3">
+              <span className="text-sm font-semibold">{label}</span>
+              <Button
+                size="sm"
+                variant={pushPrefs[topic] ? "primary" : "secondary"}
+                aria-pressed={pushPrefs[topic]}
+                onClick={() => void togglePush(topic, !pushPrefs[topic])}
+              >
+                {pushPrefs[topic] ? "On" : "Off"}
+              </Button>
+            </Card>
+          ))}
+        </section>
+      ) : null}
 
       <Sheet open={editing} onClose={() => setEditing(false)} title="Edit name">
         <input

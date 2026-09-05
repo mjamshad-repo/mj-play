@@ -38,3 +38,24 @@ Building an APK or AAB needs the Android SDK and a configured
 `ANDROID_HOME`/`local.properties`. Neither is present here, so the Gradle build
 has not been run and no APK has been produced. Everything above is the project
 configuration and the web-side integration.
+
+## Native integrations (CR-17)
+
+- **Haptics** use the taptic engine natively and fall back to the Vibration API
+  on the web.
+- **Share** goes through the Capacitor plugin on Android: inside a WebView the
+  Web Share API is unreliable, and the native sheet is the one users recognise.
+- **App state.** Android does not reliably fire `visibilitychange` in a WebView
+  when the app is backgrounded, so the game host listens for the native
+  `appStateChange` event as well. Backgrounding pauses the running game.
+- **Push notifications** cover the daily puzzle reset and your turn in online
+  Ludo. Permission is requested at the moment the player enables a topic, never
+  on first launch — a prompt before there is any reason to want notifications is
+  the fastest route to a permanent denial. Both topics default to off.
+
+### Push setup still required
+
+Push needs a Firebase project and `android/app/google-services.json`, plus the
+Google Services Gradle plugin. Neither is present in this checkout, so the
+registration path has not been exercised against a real device — on the web it
+correctly reports `unsupported`.

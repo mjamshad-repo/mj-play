@@ -55,14 +55,30 @@ export function challengeText(challenge: Challenge, url: string): string {
 }
 
 /**
- * Native share sheet where available, clipboard otherwise. Returns what
- * happened so the caller can decide whether to say anything — a cancelled
- * share sheet should be silent.
+ * Share sheet where available, clipboard otherwise. Returns what happened so
+ * the caller can decide whether to say anything — a cancelled share sheet
+ * should be silent.
+ *
+ * Android goes through the Capacitor plugin rather than navigator.share: inside
+ * a WebView the Web Share API is unreliable, and the native sheet is the one
+ * users recognise.
  */
 export async function shareOrCopy(
   text: string,
   url?: string,
 ): Promise<"shared" | "copied" | "failed"> {
+  const { isNative } = await import("@/lib/platform/native");
+
+  if (isNative()) {
+    try {
+      const { Share } = await import("@capacitor/share");
+      await Share.share({ text, ...(url ? { url } : {}) });
+      return "shared";
+    } catch {
+      return "failed";
+    }
+  }
+
   try {
     if (typeof navigator !== "undefined" && navigator.share) {
       await navigator.share(url ? { text, url } : { text });

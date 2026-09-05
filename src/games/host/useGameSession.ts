@@ -203,10 +203,22 @@ export function useGameSession({
     document.addEventListener("visibilitychange", onHidden);
     window.addEventListener("pagehide", pause);
     window.addEventListener("blur", pause);
+
+    // Android does not reliably fire visibilitychange in a WebView when the app
+    // is backgrounded, so the native app-state event is wired up as well.
+    let removeNative = () => {};
+    void (async () => {
+      const { onAppStateChange } = await import("@/lib/platform/native");
+      removeNative = await onAppStateChange((active) => {
+        if (!active) pause();
+      });
+    })();
+
     return () => {
       document.removeEventListener("visibilitychange", onHidden);
       window.removeEventListener("pagehide", pause);
       window.removeEventListener("blur", pause);
+      removeNative();
     };
   }, [pause]);
 
