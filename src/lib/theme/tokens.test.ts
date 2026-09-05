@@ -71,12 +71,12 @@ describe("CTA gradient", () => {
   });
 
   it("is the gradient the primary button actually uses", () => {
-    const button = readFileSync(
-      join(process.cwd(), "src/components/ui/Button.tsx"),
+    const styles = readFileSync(
+      join(process.cwd(), "src/components/ui/buttonStyles.ts"),
       "utf8",
     );
-    expect(button).toContain("var(--gradient-cta)");
-    expect(button).not.toContain("var(--gradient-candy)");
+    expect(styles).toContain("var(--gradient-cta)");
+    expect(styles).not.toContain("var(--gradient-candy)");
   });
 });
 

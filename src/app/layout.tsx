@@ -3,6 +3,7 @@ import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/fon
 import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import { themeBootstrapScript } from "@/lib/theme/theme";
 import { ToastProvider } from "@/components/ui/Toast";
+import { ServiceWorker } from "@/components/nav/ServiceWorker";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -27,6 +28,15 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: { default: "MJPlayNow", template: "%s · MJPlayNow" },
   description: "Tap. Play. Done. Instant mini-games — no download, no waiting.",
+  applicationName: "MJPlayNow",
+  appleWebApp: { capable: true, title: "MJPlayNow", statusBarStyle: "black-translucent" },
+  icons: {
+    icon: [
+      { url: "/favicon.png", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
 };
 
 export const viewport: Viewport = {
@@ -34,6 +44,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbfafc" },
+    { media: "(prefers-color-scheme: dark)", color: "#120e1e" },
+  ],
 };
 
 export default function RootLayout({
@@ -52,6 +66,7 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <ToastProvider>{children}</ToastProvider>
+          <ServiceWorker />
         </ThemeProvider>
       </body>
     </html>
