@@ -21,6 +21,9 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
+      # The edge function's copy of the score validator must not drift from the
+      # client's: they are the same rules, and the server copy decides.
+      - run: npm run sync:edge:check
       - run: npm run typecheck
       - run: npm test
 

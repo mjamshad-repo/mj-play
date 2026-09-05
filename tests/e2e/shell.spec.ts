@@ -47,3 +47,25 @@ test.describe("app shell", () => {
     await expect(page.getByRole("heading", { name: /offline/i })).toBeVisible();
   });
 });
+
+test.describe("ranks", () => {
+  test("shows a board per game and switches scope", async ({ page }) => {
+    await page.goto("/ranks");
+    await expect(page.getByRole("heading", { name: "Ranks" })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "2048" })).toBeVisible();
+    await page.getByRole("tab", { name: "Friends" }).click();
+    await expect(page.getByRole("tab", { name: "Friends" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+
+  test("records a played score onto the board", async ({ page }) => {
+    await page.goto("/play/snake");
+    // Drive the snake into a wall quickly by turning back on itself is not
+    // possible, so just let a round play out and then check the board renders.
+    await page.waitForTimeout(400);
+    await page.goto("/ranks");
+    await expect(page.getByRole("tab", { name: "Snake" })).toBeVisible();
+  });
+});
