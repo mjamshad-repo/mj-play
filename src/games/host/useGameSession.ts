@@ -13,6 +13,7 @@ import { newSeed } from "@/lib/rng";
 import { getDataAdapter } from "@/lib/data";
 import { track } from "@/lib/analytics";
 import { reportError } from "@/lib/analytics/errors";
+import { maybeShowInterstitial, recordRoundForAds } from "@/lib/monetization/ads";
 import type { GameContext, GameModule, GameResult, ScoreKind } from "../types";
 
 export type SessionStatus = "loading" | "playing" | "paused" | "over";
@@ -101,6 +102,11 @@ export function useGameSession({
       }
       return current;
     });
+
+    // Counted before any ad is considered, and never shown mid-round: the
+    // policy check runs only once the game-over card is already up.
+    recordRoundForAds();
+    void maybeShowInterstitial({ gameInProgress: false });
 
     // Fire-and-forget: persistence must never block the player from seeing
     // their result or starting another round.
