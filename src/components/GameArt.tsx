@@ -107,10 +107,15 @@ function ArtSnake() {
           y={y * cell + 6}
           width={cell - 2}
           height={cell - 2}
-          rx={3}
+          rx={index === body.length - 1 ? 5 : 3}
           fill={index === body.length - 1 ? "#b892ff" : "#7c3aed"}
         />
       ))}
+      {/* Eyes on the head, looking the way it is travelling (upward here). */}
+      <g fill="#1a1524">
+        <circle cx={6 * cell + 7} cy={2 * cell + 9} r={1.6} />
+        <circle cx={6 * cell + 12} cy={2 * cell + 9} r={1.6} />
+      </g>
       <circle cx={6 * cell + 9} cy={0 * cell + 11} r={4.5} fill="#fb7a28" />
     </Frame>
   );
@@ -137,9 +142,17 @@ function ArtFlappy() {
       <rect x={0} y={66} width={160} height={14} fill="#f5d97f" />
       {pipe(62, 34, 30)}
       {pipe(114, 46, 30)}
-      <circle cx={36} cy={38} r={9} fill="#fb7a28" />
-      <circle cx={39} cy={35} r={2.4} fill="#ffffff" />
-      <path d="M27 39 l-8 -5 v10 z" fill="#f5b942" />
+      {/* Bird facing its direction of travel: tail feathers behind, wing on the
+          body, beak in front. The previous version put a fin at the back and
+          nothing at the front, which read as a fish. */}
+      <g transform="translate(34 38)">
+        <path d="M-7 -5 l-7 -2 l1 5 l-1 5 l7 -2 z" fill="#fb7a28" />
+        <ellipse cx={0} cy={0} rx={10} ry={9} fill="#fb7a28" />
+        <path d="M-6 -1 Q0 -10 5 -2 Q0 3 -6 -1 Z" fill="#ffffff" fillOpacity={0.85} />
+        <path d="M8 -2 l8 2 l-8 3 z" fill="#f5b301" />
+        <circle cx={4} cy={-4} r={3.2} fill="#ffffff" />
+        <circle cx={5.2} cy={-4} r={1.6} fill="#1a1524" />
+      </g>
     </Frame>
   );
 }

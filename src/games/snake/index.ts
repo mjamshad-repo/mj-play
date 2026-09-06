@@ -104,20 +104,100 @@ export function createGame(): GameModule {
     );
     c2d.fill();
 
-    state.body.forEach((segment, index) => {
-      c2d!.fillStyle = index === 0 ? colors.head : colors.snake;
+    // Tail first, so the head is drawn on top of the neck it overlaps.
+    for (let index = state.body.length - 1; index >= 1; index--) {
+      const segment = state.body[index]!;
+      c2d.fillStyle = colors.snake;
       // Segments taper slightly toward the tail so direction reads at a glance.
       const shrink = inset + Math.min(cell * 0.12, index * 0.12);
       roundRect(
-        c2d!,
+        c2d,
         segment.x * cell + shrink,
         segment.y * cell + shrink,
         cell - shrink * 2,
         cell - shrink * 2,
         radius,
       );
-      c2d!.fill();
-    });
+      c2d.fill();
+    }
+
+    drawHead(c2d, colors, inset);
+  }
+
+  /**
+   * The head, with eyes and a tongue pointing the way it is travelling.
+   *
+   * Previously it was just another rounded square in a different colour, so
+   * which end was the head only became apparent once it moved.
+   */
+  function drawHead(
+    context: CanvasRenderingContext2D,
+    colors: ReturnType<typeof palette>,
+    inset: number,
+  ) {
+    const head = state.body[0];
+    if (!head) return;
+
+    const direction = state.pending ?? state.direction;
+    const size = cell - inset * 2;
+    const cx = head.x * cell + cell / 2;
+    const cy = head.y * cell + cell / 2;
+
+    const angle =
+      direction === "right"
+        ? 0
+        : direction === "down"
+          ? Math.PI / 2
+          : direction === "left"
+            ? Math.PI
+            : -Math.PI / 2;
+
+    context.save();
+    context.translate(cx, cy);
+    context.rotate(angle);
+
+    // Rounder than a body segment, so the head reads as a head even at rest.
+    context.fillStyle = colors.head;
+    context.beginPath();
+    context.roundRect(-size / 2, -size / 2, size, size, size * 0.42);
+    context.fill();
+
+    // Forked tongue, just in front of the snout.
+    context.strokeStyle = colors.food;
+    context.lineWidth = Math.max(1, size * 0.09);
+    context.lineCap = "round";
+    context.beginPath();
+    context.moveTo(size * 0.5, 0);
+    context.lineTo(size * 0.78, 0);
+    context.moveTo(size * 0.78, 0);
+    context.lineTo(size * 0.95, -size * 0.14);
+    context.moveTo(size * 0.78, 0);
+    context.lineTo(size * 0.95, size * 0.14);
+    context.stroke();
+
+    const eyeOffsetX = size * 0.16;
+    const eyeOffsetY = size * 0.22;
+    const eyeRadius = size * 0.16;
+
+    for (const sign of [-1, 1]) {
+      context.fillStyle = "#ffffff";
+      context.beginPath();
+      context.arc(eyeOffsetX, sign * eyeOffsetY, eyeRadius, 0, Math.PI * 2);
+      context.fill();
+
+      context.fillStyle = "#1a1524";
+      context.beginPath();
+      context.arc(
+        eyeOffsetX + eyeRadius * 0.35,
+        sign * eyeOffsetY,
+        eyeRadius * 0.5,
+        0,
+        Math.PI * 2,
+      );
+      context.fill();
+    }
+
+    context.restore();
   }
 
   function roundRect(

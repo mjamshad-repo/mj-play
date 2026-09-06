@@ -17,9 +17,16 @@ beforeEach(() => {
     moveTo: vi.fn(),
     lineTo: vi.fn(),
     stroke: vi.fn(),
+    // The head is drawn in its own transform, with eyes and a tongue.
+    save: vi.fn(),
+    restore: vi.fn(),
+    translate: vi.fn(),
+    rotate: vi.fn(),
+    arc: vi.fn(),
     fillStyle: "",
     strokeStyle: "",
     lineWidth: 1,
+    lineCap: "butt",
     globalAlpha: 1,
   })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 

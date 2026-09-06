@@ -91,10 +91,76 @@ export function createGame(): GameModule {
       );
     }
 
-    c2d.fillStyle = colors.bird;
-    c2d.beginPath();
-    c2d.arc(geometry.BIRD_X, state.y, geometry.BIRD_RADIUS, 0, Math.PI * 2);
-    c2d.fill();
+    drawBird(c2d, colors);
+  }
+
+  /**
+   * A bird rather than a dot: body, wing, beak and eye, tilted by vertical
+   * speed so a dive reads as a dive. A plain circle gave no sense of which way
+   * it was pointing or how fast it was falling.
+   */
+  function drawBird(
+    context: CanvasRenderingContext2D,
+    colors: ReturnType<typeof palette>,
+  ) {
+    const r = geometry.BIRD_RADIUS;
+    // Clamped so a long fall does not spin the sprite past vertical.
+    const tilt = Math.max(-0.5, Math.min(1.0, state.vy / 4));
+
+    context.save();
+    context.translate(geometry.BIRD_X, state.y);
+    context.rotate(tilt);
+
+    // No fish-style notched tail: that silhouette is what made an earlier
+    // version read as a fish. Just short feathers in the body colour.
+    context.fillStyle = colors.bird;
+    context.beginPath();
+    context.moveTo(-r * 0.7, -r * 0.5);
+    context.lineTo(-r * 1.25, -r * 0.6);
+    context.lineTo(-r * 1.15, r * 0.05);
+    context.lineTo(-r * 1.25, r * 0.6);
+    context.lineTo(-r * 0.7, r * 0.5);
+    context.closePath();
+    context.fill();
+
+    // Body: slightly taller than wide, which reads as a bird rather than a
+    // torpedo.
+    context.beginPath();
+    context.ellipse(0, 0, r * 1.05, r, 0, 0, Math.PI * 2);
+    context.fill();
+
+    // Wing, high on the flank and angled up, so it reads as a wing rather than
+    // a pale belly.
+    context.fillStyle = "#ffffff";
+    context.globalAlpha = 0.8;
+    context.beginPath();
+    context.moveTo(-r * 0.6, -r * 0.05);
+    context.quadraticCurveTo(-r * 0.05, -r * 0.85, r * 0.4, -r * 0.15);
+    context.quadraticCurveTo(-r * 0.05, r * 0.35, -r * 0.6, -r * 0.05);
+    context.closePath();
+    context.fill();
+    context.globalAlpha = 1;
+
+    // Beak.
+    context.fillStyle = "#f5b301";
+    context.beginPath();
+    context.moveTo(r * 0.85, -r * 0.2);
+    context.lineTo(r * 1.75, r * 0.05);
+    context.lineTo(r * 0.85, r * 0.3);
+    context.closePath();
+    context.fill();
+
+    // Eye, forward and high.
+    context.fillStyle = "#ffffff";
+    context.beginPath();
+    context.arc(r * 0.42, -r * 0.42, r * 0.36, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = colors.ink;
+    context.beginPath();
+    context.arc(r * 0.54, -r * 0.42, r * 0.18, 0, Math.PI * 2);
+    context.fill();
+
+    context.restore();
   }
 
   function drawBand(

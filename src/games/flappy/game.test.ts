@@ -9,7 +9,18 @@ beforeEach(() => {
     beginPath: vi.fn(),
     arc: vi.fn(),
     fill: vi.fn(),
+    // The bird is drawn in its own transform: body, wing, beak and eye.
+    save: vi.fn(),
+    restore: vi.fn(),
+    translate: vi.fn(),
+    rotate: vi.fn(),
+    ellipse: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    closePath: vi.fn(),
+    quadraticCurveTo: vi.fn(),
     fillStyle: "",
+    globalAlpha: 1,
   })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
   Object.defineProperty(HTMLCanvasElement.prototype, "clientWidth", {
