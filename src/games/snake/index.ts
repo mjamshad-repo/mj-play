@@ -40,7 +40,7 @@ export function createGame(): GameModule {
       style.getPropertyValue(name).trim() || fallback;
     return {
       board: read("--surface-sunken", "#f4f1f9"),
-      grid: read("--line", "#e8e4f0"),
+      grid: read("--line-strong", "#d5cfe4"),
       snake: read("--brand", "#7c3aed"),
       head: read("--accent", "#b81a74"),
       food: read("--tangerine", "#fb7a28"),
@@ -69,6 +69,26 @@ export function createGame(): GameModule {
 
     c2d.fillStyle = colors.board;
     c2d.fillRect(0, 0, w, h);
+
+    // A faint grid. Without it the board is an empty rectangle and there is no
+    // way to judge how far away the food is, which is most of the game.
+    c2d.strokeStyle = colors.grid;
+    c2d.globalAlpha = 0.5;
+    c2d.lineWidth = 1;
+    c2d.beginPath();
+    for (let col = 1; col < COLS; col++) {
+      // Offset by half a pixel so a 1px line lands on a pixel, not across two.
+      const x = Math.round(col * cell) + 0.5;
+      c2d.moveTo(x, 0);
+      c2d.lineTo(x, h);
+    }
+    for (let row = 1; row < ROWS; row++) {
+      const y = Math.round(row * cell) + 0.5;
+      c2d.moveTo(0, y);
+      c2d.lineTo(w, y);
+    }
+    c2d.stroke();
+    c2d.globalAlpha = 1;
 
     const radius = cell * 0.28;
     const inset = cell * 0.08;

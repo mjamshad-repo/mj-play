@@ -3,7 +3,15 @@ import type { GameContext, GameModule } from "../types";
 import { createRoomClient, type RoomClient } from "./online/client";
 import { generateRoomCode, isValidRoomCode, seatFor, type Room } from "./online/room";
 import { createLocalTransport } from "./online/transport";
-import { cellFor, GRID, HOME_COLUMN, QUADRANT, RING, SAFE_RING_CELLS } from "./board";
+import {
+  cellFor,
+  GRID,
+  HOME_COLUMN,
+  QUADRANT,
+  RING,
+  SAFE_RING_CELLS,
+  YARD_SLOTS,
+} from "./board";
 import { chooseMove, type Difficulty } from "./bot";
 import {
   applyMove,
@@ -294,6 +302,27 @@ export function createGame(): GameModule {
       quad.style.setProperty("--c", String(QUADRANT[color].col));
       quad.style.setProperty("--tint", COLOR_VAR[color]);
       board.appendChild(quad);
+
+      // The white yard base the four slots sit in, as on a real board. The
+      // quadrant alone is a flat block of colour, which gives the tokens
+      // nothing to sit in.
+      const base = makeCell(
+        doc,
+        QUADRANT[color].row + 1,
+        QUADRANT[color].col + 1,
+        "ludo-yard",
+      );
+      base.style.setProperty("--tint", COLOR_VAR[color]);
+      board.appendChild(base);
+
+      // A visible slot behind each parked token. Without one the four tokens
+      // float in an empty block of colour and it is not obvious they are
+      // sitting in a yard rather than loose on the board.
+      for (const slot of YARD_SLOTS[color]) {
+        const well = makeCell(doc, slot.row, slot.col, "ludo-slot");
+        well.style.setProperty("--tint", COLOR_VAR[color]);
+        board.appendChild(well);
+      }
     }
 
     for (const cell of RING) {
@@ -693,7 +722,7 @@ const CSS = `
   position: relative; width: 100%; aspect-ratio: 1;
   background: var(--surface-sunken); border-radius: 1rem; overflow: hidden;
 }
-.ludo-cell, .ludo-centre, .ludo-quadrant, .ludo-token {
+.ludo-cell, .ludo-centre, .ludo-quadrant, .ludo-token, .ludo-slot, .ludo-yard {
   --cell: calc(100cqw / var(--n));
   position: absolute;
   left: calc(var(--c) * var(--cell));
@@ -714,17 +743,34 @@ const CSS = `
   background: color-mix(in srgb, var(--tint) 22%, var(--surface));
   border-radius: 0.5rem;
 }
+.ludo-yard {
+  width: calc(var(--cell) * 4); height: calc(var(--cell) * 4);
+  background: var(--surface);
+  border: 2px solid color-mix(in srgb, var(--tint) 45%, var(--surface));
+  border-radius: 0.4rem;
+  box-sizing: border-box;
+  z-index: 1;
+}
+.ludo-slot {
+  width: var(--cell); height: var(--cell);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tint) 16%, var(--surface));
+  border: 2px solid color-mix(in srgb, var(--tint) 45%, var(--surface));
+  box-sizing: border-box;
+  z-index: 2;
+}
+.ludo-token { z-index: 3; }
 .ludo-token {
   width: calc(var(--cell) * 0.78); height: calc(var(--cell) * 0.78);
   margin: calc(var(--cell) * 0.11);
   transform: translate(calc(var(--stack) * var(--cell) * 0.16), calc(var(--stack) * var(--cell) * -0.16));
   border-radius: 50%; border: 2px solid rgba(255,255,255,0.85);
-  padding: 0; cursor: default; z-index: 3;
+  padding: 0; cursor: default;
   box-shadow: 0 1px 3px rgba(0,0,0,0.35);
   transition: left 180ms ease-out, top 180ms ease-out, transform 180ms ease-out;
 }
 .ludo-token.is-movable {
-  cursor: pointer; z-index: 4;
+  cursor: pointer; z-index: 5;
   outline: 3px solid var(--ink); outline-offset: 1px;
   animation: ludo-bob 900ms ease-in-out infinite;
 }

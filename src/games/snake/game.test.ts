@@ -13,7 +13,14 @@ beforeEach(() => {
     beginPath: vi.fn(),
     roundRect: vi.fn(),
     fill: vi.fn(),
+    // The grid is drawn with paths, so the stub needs the stroke API too.
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    stroke: vi.fn(),
     fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    globalAlpha: 1,
   })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
   Object.defineProperty(HTMLCanvasElement.prototype, "clientWidth", {
