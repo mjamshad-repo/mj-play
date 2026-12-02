@@ -1,12 +1,12 @@
 import type { MetadataRoute } from "next";
 import { allCards } from "@/games/catalogue";
+import { siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-static";
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mjplaynow.example";
-
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
+  const BASE = siteUrl();
 
   const staticRoutes = [
     { path: "/", priority: 1 },

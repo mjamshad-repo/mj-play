@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { siteUrl } from "@/lib/site-url";
 import { ThemeProvider } from "@/lib/theme/ThemeProvider";
 import { themeBootstrapScript } from "@/lib/theme/theme";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
   description: "Tap. Play. Done. Instant mini-games — no download, no waiting.",
   applicationName: "MJPlayNow",
   appleWebApp: { capable: true, title: "MJPlayNow", statusBarStyle: "black-translucent" },
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mjplaynow.example"),
+  metadataBase: new URL(siteUrl()),
   openGraph: {
     type: "website",
     siteName: "MJPlayNow",

@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-static";
-
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://mjplaynow.example";
 
 export default function robots(): MetadataRoute.Robots {
   return {
@@ -13,6 +12,6 @@ export default function robots(): MetadataRoute.Robots {
       // a personal page. Neither belongs in search results.
       disallow: ["/play/", "/me", "/offline"],
     },
-    sitemap: `${BASE}/sitemap.xml`,
+    sitemap: `${siteUrl()}/sitemap.xml`,
   };
 }

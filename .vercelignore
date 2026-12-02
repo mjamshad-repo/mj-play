@@ -1,0 +1,7 @@
+# The native project, build output and test artefacts are not part of the
+# website and only slow the upload down.
+android/
+out/
+test-results/
+playwright-report/
+docs/
