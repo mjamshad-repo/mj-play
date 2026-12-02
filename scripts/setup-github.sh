@@ -67,11 +67,23 @@ echo "    pull request required; direct pushes to $BRANCH blocked"
 echo "    required checks: ${CHECKS[*]}"
 echo "    force pushes and branch deletion blocked; linear history enforced"
 
-echo "==> Tidying stale branches"
-for stale in $(gh api "repos/$REPO/branches" --jq '.[].name' | grep -v "^$BRANCH$" || true); do
-  echo "    deleting $stale"
-  gh api --method DELETE "repos/$REPO/git/refs/heads/$stale" >/dev/null
-done
+# Branch tidying is opt-in. An earlier version of this script deleted every
+# branch except main unconditionally, which would have closed an open pull
+# request by deleting the branch out from under it.
+if [[ "${TIDY_BRANCHES:-0}" == "1" ]]; then
+  echo "==> Tidying stale branches (branches with open PRs are kept)"
+  open_prs=$(gh pr list --repo "$REPO" --state open --json headRefName --jq '.[].headRefName' || true)
+  for stale in $(gh api "repos/$REPO/branches" --jq '.[].name' | grep -v "^$BRANCH$" || true); do
+    if grep -qx "$stale" <<<"$open_prs"; then
+      echo "    keeping $stale (open pull request)"
+      continue
+    fi
+    echo "    deleting $stale"
+    gh api --method DELETE "repos/$REPO/git/refs/heads/$stale" >/dev/null
+  done
+else
+  echo "==> Skipping branch tidying (set TIDY_BRANCHES=1 to enable)"
+fi
 
 echo
 echo "Done. Verify with:"
