@@ -79,6 +79,23 @@ content-hashed and cached by Vercel indefinitely.
 Add it in the Vercel dashboard, then set `NEXT_PUBLIC_SITE_URL` to it and
 redeploy so the sitemap, canonicals and share cards all agree.
 
+## Repository
+
+The project lives at **`mjamshad-repo/mj-play`**, which is `origin`.
+
+It moved there from `mjamshad-repo/mjplaynow` with full history; that older
+repository still exists and is not the source of truth. Check you are pushing to
+the right place with:
+
+```bash
+git remote -v
+```
+
+The product keeps the name MJPlayNow, and the Android application id stays
+`com.mjplaynow.app` — changing an application id after publishing orphans the
+Play Store listing, so the repository name and the app identity are deliberately
+independent.
+
 ## Repository process
 
 The branching model and required checks are described in

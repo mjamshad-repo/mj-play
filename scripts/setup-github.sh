@@ -9,7 +9,7 @@
 
 set -euo pipefail
 
-REPO="${REPO:-mjamshad-repo/mjplaynow}"
+REPO="${REPO:-mjamshad-repo/mj-play}"
 BRANCH="main"
 
 # Every check in ci.yml. A matrix job's context is "job (value)".
