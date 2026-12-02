@@ -1,0 +1,12 @@
+# Default owner for everything.
+*       @mjamshad-repo
+
+# Areas where a mistake is expensive and silent, called out so they are never
+# skimmed: score validation decides what reaches a public leaderboard, the Ludo
+# rules and room are replayed server-side as the authority, and the edge
+# functions run with the service role.
+/src/lib/scores/            @mjamshad-repo
+/src/games/ludo/rules.ts    @mjamshad-repo
+/src/games/ludo/online/     @mjamshad-repo
+/supabase/                  @mjamshad-repo
+/.github/workflows/         @mjamshad-repo

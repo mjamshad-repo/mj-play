@@ -78,3 +78,31 @@ content-hashed and cached by Vercel indefinitely.
 
 Add it in the Vercel dashboard, then set `NEXT_PUBLIC_SITE_URL` to it and
 redeploy so the sitemap, canonicals and share cards all agree.
+
+## Repository process
+
+The branching model and required checks are described in
+[CONTRIBUTING.md](../CONTRIBUTING.md). The GitHub settings that enforce them
+live in `scripts/setup-github.sh` rather than only in the dashboard, so they can
+be reviewed in a diff and re-applied:
+
+```bash
+gh auth login
+```
+
+```bash
+npm run setup:github
+```
+
+Two settings are deliberately permissive while this is a solo project, and both
+should change when a second person joins:
+
+- **Required approvals is 0.** GitHub does not let you approve your own pull
+  request, so requiring one would make `main` unmergeable by its only
+  maintainer. A PR is still required; it simply does not need someone else's tick.
+- **`enforce_admins` is off.** Locking the only maintainer out of an emergency
+  fix is a worse outcome than the risk it removes.
+
+Everything else is strict: no direct pushes to `main`, no force pushes, no
+branch deletion, linear history, conversations resolved, and all CI checks green
+and up to date before a merge.
