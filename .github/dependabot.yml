@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One PR per ecosystem rather than per package: a stream of individual
+      # bumps gets rubber-stamped, which defeats the point of reviewing them.
+      dev-dependencies:
+        dependency-type: development
+      production-dependencies:
+        dependency-type: production
+    ignore:
+      # Capacitor plugins must stay on the same major as @capacitor/core, so
+      # these are upgraded together and deliberately, not one at a time.
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: gradle
+    directory: "/android"
+    schedule:
+      interval: monthly
